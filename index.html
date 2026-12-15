@@ -1,2 +1,77 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="https://js.jotform.com/JotFormCustomWidget.min.js"></script><style>*{box-sizing:border-box}body{margin:0;padding:8px;font:15px Arial,sans-serif;color:#24343b}h3{color:#14565d;margin:8px 0}form,.item{border:1px solid #d5e0e1;border-radius:8px;padding:12px;margin:8px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block}input,select{width:100%;padding:10px;border:1px solid #aebdc0;border-radius:5px;margin-top:5px;font:inherit;background:white}button{border:0;border-radius:5px;padding:10px 14px;font:inherit;cursor:pointer;background:#14565d;color:white;margin:5px 5px 5px 0}.secondary{background:#e8efef;color:#14565d}.danger{background:#fce8e8;color:#922}small{display:block;margin:5px 0;color:#52666b} [hidden]{display:none!important}@media(max-width:480px){.grid{grid-template-columns:1fr}}</style></head><body><h3>Historial de períodos laborales</h3><small>Registre cada plaza o servicio por separado, incluso si tuvo plazas simultáneas.</small><div id="list"></div><button id="add" type="button">+ Agregar período laboral</button><form id="editor" hidden><div class="grid"><label>Renglón *<select name="renglon" required><option value="">Seleccione</option><option>011 – Presupuestado</option><option>021 – Contrato</option><option>Otro</option></select></label><label id="other" hidden>Especifique *<input name="otro" placeholder="PRONADE, 022, Municipal"></label><label>Establecimiento educativo *<input name="centro" required></label><label>Departamento *<select name="departamento" required><option value="">Seleccione</option></select></label><label>Municipio *<input name="municipio" required placeholder="Nombre del municipio"></label><label>Área *<select name="area" required><option value="">Seleccione</option><option>Rural</option><option>Urbana</option></select></label><label>Fecha de inicio *<input name="inicio" type="date" required></label><label>¿Continúa laborando en esta plaza? *<select name="activo" required><option value="">Seleccione</option><option>Sí</option><option>No</option></select></label><label id="end">Fecha de finalización<input name="fin" type="date"></label><label>Nivel educativo *<select name="nivel" required><option value="">Seleccione</option><option>Preprimaria</option><option>Primaria</option><option>Básico</option><option>Diversificado</option><option>Otro / No aplica</option></select></label></div><button type="submit">Guardar período</button><button type="button" class="secondary" id="cancel">Cancelar</button></form><p id="status" role="status" aria-live="polite"></p><script>
 const $=id=>document.getElementById(id), f=$('editor'), fields=f.elements;let rows=[],editing=-1,ready=false,required=true;const deps='Alta Verapaz|Baja Verapaz|Chimaltenango|Chiquimula|El Progreso|Escuintla|Guatemala|Huehuetenango|Izabal|Jalapa|Jutiapa|Petén|Quetzaltenango|Quiché|Retalhuleu|Sacatepéquez|San Marcos|Santa Rosa|Sololá|Suchitepéquez|Totonicapán|Zacapa';deps.split('|').forEach(x=>fields.departamento.add(new Option(x,x)));function date(x){return x?x.split('-').reverse().join('/'):'Actualmente'}function value(){return rows.length?JSON.stringify(rows):''}function resize(){if(ready)JFCustomWidget.requestFrameResize({height:document.body.scrollHeight+16})}function sync(){if(ready)JFCustomWidget.sendData({value:value()});resize()}function render(){const list=$('list');list.replaceChildren();rows.forEach((r,i)=>{const box=document.createElement('div');box.className='item';const t=document.createElement('strong');t.textContent=`Período ${i+1} · ${r.renglon==='Otro'?r.otro:r.renglon}`;const s=document.createElement('small');s.textContent=`${date(r.inicio)} – ${date(r.fin)} | ${r.centro} | ${r.departamento}, ${r.municipio} | ${r.nivel}`;box.append(t,s);for(const [label,cls,action] of [['Editar','secondary',()=>open(i)],['Eliminar','danger',()=>{if(confirm('¿Eliminar este período?')){rows.splice(i,1);render();sync()}}]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=cls;b.disabled=!f.hidden;b.onclick=action;box.append(b)}list.append(box)});resize()}function conditions(){const other=fields.renglon.value==='Otro';$('other').hidden=!other;fields.otro.required=other;const active=fields.activo.value==='Sí';$('end').hidden=active;fields.fin.required=fields.activo.value==='No';if(active)fields.fin.value='';resize()}function open(i=-1){editing=i;f.reset();if(i>=0)for(const [k,v] of Object.entries(rows[i]))if(fields[k])fields[k].value=v;f.hidden=false;$('add').hidden=true;$('status').textContent='';conditions();render();fields.renglon.focus()}function close(){f.hidden=true;$('add').hidden=false;editing=-1;render();sync()}$('add').onclick=()=>open();$('cancel').onclick=close;fields.renglon.onchange=conditions;fields.activo.onchange=conditions;f.onsubmit=e=>{e.preventDefault();const r=Object.fromEntries(new FormData(f));for(const k in r)r[k]=r[k].trim();if(!r.centro||!r.municipio||(r.renglon==='Otro'&&!r.otro)){ $('status').textContent='Complete los campos obligatorios.';return}if(r.fin&&r.fin<r.inicio){$('status').textContent='La fecha de finalización no puede ser anterior a la de inicio.';return}if(r.renglon!=='Otro')r.otro='';if(editing<0)rows.push(r);else rows[editing]=r;close();$('status').textContent='Período registrado. Se enviará al completar el formulario.';resize()};if(window.JFCustomWidget){JFCustomWidget.subscribe('ready',data=>{ready=true;required=data?.required!==false;try{const old=JSON.parse(data?.value||'[]');if(Array.isArray(old))rows=old}catch{}render();sync()});JFCustomWidget.subscribe('submit',()=>{const valid=f.hidden&&(!required||rows.length>0);if(!valid)$('status').textContent='Guarde o cancele el período abierto y registre al menos un período si es obligatorio.';JFCustomWidget.sendSubmit({valid,value:value()});resize()})}render();</script></body></html>
+
+<script>
+(() => {
+const catalogo = {
+"Alta Verapaz":"Cobán|Santa Cruz Verapaz|San Cristóbal Verapaz|Tactic|Tamahú|Tucurú|Panzós|Senahú|San Pedro Carchá|San Juan Chamelco|Lanquín|Cahabón|Chisec|Chahal|Fray Bartolomé de las Casas|Santa Catalina La Tinta|Raxruhá",
+"Baja Verapaz":"Salamá|San Miguel Chicaj|Rabinal|Cubulco|Granados|Santa Cruz El Chol|San Jerónimo|Purulhá",
+"Chimaltenango":"Chimaltenango|San José Poaquil|San Martín Jilotepeque|San Juan Comalapa|Santa Apolonia|Tecpán Guatemala|Patzún|San Miguel Pochuta|Patzicía|Santa Cruz Balanyá|Acatenango|San Pedro Yepocapa|San Andrés Itzapa|Parramos|Zaragoza|El Tejar",
+"Chiquimula":"Chiquimula|San José La Arada|San Juan Ermita|Jocotán|Camotán|Olopa|Esquipulas|Concepción Las Minas|Quezaltepeque|San Jacinto|Ipala",
+"El Progreso":"Guastatoya|Morazán|San Agustín Acasaguastlán|San Cristóbal Acasaguastlán|El Jícaro|Sansare|Sanarate|San Antonio La Paz",
+"Escuintla":"Escuintla|Santa Lucía Cotzumalguapa|La Democracia|Siquinalá|Masagua|Tiquisate|La Gomera|Guanagazapa|San José|Iztapa|Palín|San Vicente Pacaya|Nueva Concepción|Sipacate",
+"Guatemala":"Guatemala|Santa Catarina Pinula|San José Pinula|San José del Golfo|Palencia|Chinautla|San Pedro Ayampuc|Mixco|San Pedro Sacatepéquez|San Juan Sacatepéquez|San Raymundo|Chuarrancho|Fraijanes|Amatitlán|Villa Nueva|Villa Canales|San Miguel Petapa",
+"Huehuetenango":"Huehuetenango|Chiantla|Malacatancito|Cuilco|Nentón|San Pedro Necta|Jacaltenango|Soloma|San Ildefonso Ixtahuacán|Santa Bárbara|La Libertad|La Democracia|San Miguel Acatán|San Rafael La Independencia|Todos Santos Cuchumatán|San Juan Atitán|Santa Eulalia|San Mateo Ixtatán|Colotenango|San Sebastián Huehuetenango|Tectitán|Concepción Huista|San Juan Ixcoy|San Antonio Huista|San Sebastián Coatán|Santa Cruz Barillas|Aguacatán|San Rafael Petzal|San Gaspar Ixchil|Santiago Chimaltenango|Santa Ana Huista|Unión Cantinil|Petatán",
+"Izabal":"Puerto Barrios|Livingston|El Estor|Morales|Los Amates",
+"Jalapa":"Jalapa|San Pedro Pinula|San Luis Jilotepeque|San Manuel Chaparrón|San Carlos Alzatate|Monjas|Mataquescuintla",
+"Jutiapa":"Jutiapa|El Progreso|Santa Catarina Mita|Agua Blanca|Asunción Mita|Yupiltepeque|Atescatempa|Jerez|El Adelanto|Zapotitlán|Comapa|Jalpatagua|Conguaco|Moyuta|Pasaco|San José Acatempa|Quezada",
+"Petén":"Flores|San José|San Benito|San Andrés|La Libertad|San Francisco|Santa Ana|Dolores|San Luis|Sayaxché|Melchor de Mencos|Poptún|Las Cruces|El Chal",
+"Quetzaltenango":"Quetzaltenango|Salcajá|Olintepeque|San Carlos Sija|Sibilia|Cabricán|Cajolá|San Miguel Sigüilá|San Juan Ostuncalco|San Mateo|Concepción Chiquirichapa|San Martín Sacatepéquez|Almolonga|Cantel|Huitán|Zunil|Colomba|San Francisco La Unión|El Palmar|Coatepeque|Génova|Flores Costa Cuca|La Esperanza|Palestina de Los Altos",
+"Quiché":"Santa Cruz del Quiché|Chiché|Chinique|Zacualpa|Chajul|Santo Tomás Chichicastenango|Patzité|San Antonio Ilotenango|San Pedro Jocopilas|Cunén|San Juan Cotzal|Joyabaj|Nebaj|San Andrés Sajcabajá|Uspantán|Sacapulas|San Bartolomé Jocotenango|Canillá|Chicamán|Ixcán|Pachalum",
+"Retalhuleu":"Retalhuleu|San Sebastián|Santa Cruz Muluá|San Martín Zapotitlán|San Felipe|San Andrés Villa Seca|Champerico|Nuevo San Carlos|El Asintal",
+"Sacatepéquez":"Antigua Guatemala|Jocotenango|Pastores|Sumpango|Santo Domingo Xenacoj|Santiago Sacatepéquez|San Bartolomé Milpas Altas|San Lucas Sacatepéquez|Santa Lucía Milpas Altas|Magdalena Milpas Altas|Santa María de Jesús|Ciudad Vieja|San Miguel Dueñas|Alotenango|San Antonio Aguas Calientes|Santa Catarina Barahona",
+"San Marcos":"San Marcos|San Pedro Sacatepéquez|San Antonio Sacatepéquez|Comitancillo|San Miguel Ixtahuacán|Concepción Tutuapa|Tacaná|Sibinal|Tajumulco|Tejutla|San Rafael Pie de La Cuesta|Nuevo Progreso|El Tumbador|San José El Rodeo|Malacatán|Catarina|Ayutla|Ocós|San Pablo|El Quetzal|La Reforma|Pajapita|Ixchiguán|San José Ojetenam|San Cristóbal Cucho|Sipacapa|Esquipulas Palo Gordo|Río Blanco|San Lorenzo|La Blanca",
+"Santa Rosa":"Cuilapa|Barberena|Santa Rosa de Lima|Casillas|San Rafael Las Flores|Oratorio|San Juan Tecuaco|Chiquimulilla|Taxisco|Santa María Ixhuatán|Guazacapán|Santa Cruz Naranjo|Pueblo Nuevo Viñas|Nueva Santa Rosa",
+"Sololá":"Sololá|San José Chacayá|Santa María Visitación|Santa Lucía Utatlán|Nahualá|Santa Catarina Ixtahuacán|Santa Clara La Laguna|Concepción|San Andrés Semetabaj|Panajachel|Santa Catarina Palopó|San Antonio Palopó|San Lucas Tolimán|Santa Cruz La Laguna|San Pablo La Laguna|San Marcos La Laguna|San Juan La Laguna|San Pedro La Laguna|Santiago Atitlán",
+"Suchitepéquez":"Mazatenango|Cuyotenango|San Francisco Zapotitlán|San Bernardino|San José El Ídolo|Santo Domingo Suchitepéquez|San Lorenzo|Samayac|San Pablo Jocopilas|San Antonio Suchitepéquez|San Miguel Panán|San Gabriel|Chicacao|Patulul|Santa Bárbara|San Juan Bautista|Santo Tomás La Unión|Zunilito|Pueblo Nuevo|Río Bravo|San José La Máquina",
+"Totonicapán":"Totonicapán|San Cristóbal Totonicapán|San Francisco El Alto|San Andrés Xecul|Momostenango|Santa María Chiquimula|Santa Lucía La Reforma|San Bartolo Aguas Calientes",
+"Zacapa":"Zacapa|Estanzuela|Río Hondo|Gualán|Teculután|Usumatlán|Cabañas|San Diego|La Unión|Huité|San Jorge"
+};
+
+const formulario = document.getElementById("editor");
+const departamento = formulario.elements.departamento;
+const anterior = formulario.elements.municipio;
+const municipio = document.createElement("select");
+
+municipio.name = "municipio";
+municipio.required = true;
+anterior.replaceWith(municipio);
+
+function cargarMunicipios(seleccion = "") {
+  municipio.replaceChildren(
+    new Option("Seleccione el municipio", "")
+  );
+
+  const lista = (catalogo[departamento.value] || "")
+    .split("|")
+    .filter(Boolean)
+    .sort((a,b) => a.localeCompare(b,"es"));
+
+  lista.forEach(nombre => {
+    municipio.add(new Option(nombre,nombre));
+  });
+
+  if (seleccion && lista.length &&
+      !lista.includes(seleccion)) {
+    municipio.add(new Option(seleccion,seleccion));
+  }
+
+  municipio.value = seleccion;
+  municipio.disabled = !departamento.value;
+}
+
+departamento.addEventListener("change", () => {
+  cargarMunicipios();
+});
+
+const abrirOriginal = open;
+
+open = function(i = -1) {
+  abrirOriginal(i);
+  cargarMunicipios(i >= 0 ? rows[i].municipio : "");
+  resize();
+};
+
+cargarMunicipios();
+})();
+</script>
